@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import os
-
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +11,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
         case_sensitive=False,
     )
 
@@ -27,8 +26,9 @@ class Settings(BaseSettings):
     ollama_api_key: str | None = Field(default=None, validation_alias="OLLAMA_API_KEY")
     tavily_api_key: str | None = Field(default=None, validation_alias="TAVILY_API_KEY")
     brave_api_key: str | None = Field(
-        default=None, validation_alias="BRAVE_API_KEY"
-    )  # also accept BRAVE_SEARCH_API_KEY
+        default=None,
+        validation_alias=AliasChoices("BRAVE_API_KEY", "BRAVE_SEARCH_API_KEY"),
+    )
 
     # --- SearXNG (no key required) ---
     searxng_url: str = Field(
@@ -73,8 +73,5 @@ class Settings(BaseSettings):
 
 
 def load_settings() -> Settings:
-    """Load settings; also accept the alternate Brave env name."""
-    # Allow BRAVE_SEARCH_API_KEY as alias
-    if not os.getenv("BRAVE_API_KEY") and os.getenv("BRAVE_SEARCH_API_KEY"):
-        os.environ["BRAVE_API_KEY"] = os.environ["BRAVE_SEARCH_API_KEY"]
+    """Load settings from the environment and .env."""
     return Settings()
