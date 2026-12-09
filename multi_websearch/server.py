@@ -31,6 +31,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
+from multi_websearch._version import __version__
 from multi_websearch.config import load_settings
 from multi_websearch.search import WebSearch
 
@@ -79,7 +80,7 @@ app = FastAPI(
         "Implements the Open WebUI external search contract (POST /search) "
         "and MCP Streamable HTTP (/mcp) for OpenCode and Open WebUI native MCP."
     ),
-    version="0.1.0",
+    version=__version__,
     lifespan=mcp_app.lifespan,
 )
 

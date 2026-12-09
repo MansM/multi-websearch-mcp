@@ -16,12 +16,13 @@ It is designed to be used:
 
 ```
 multi_websearch/
+  _version.py        # single source of truth for __version__
   models.py          # SearchResult dataclass (title, url, content, provider)
   exceptions.py      # AuthError, RateLimitError, TemporaryError, ProviderError
   config.py          # pydantic-settings Settings (env + .env)
   search.py          # WebSearch orchestrator – ordered fallback
   cli.py             # CLI entry point
-  server.py          # FastAPI Open WebUI-compatible endpoint
+  server.py          # FastAPI Open WebUI endpoint (POST /search) + MCP at /mcp
   providers/
     base.py          # SearchProvider ABC + registry (register / get_provider)
     ollama.py
@@ -90,7 +91,8 @@ Response: [{"link": str, "title": str, "snippet": str}, ...]
 - Python ≥ 3.10, type hints, `from __future__ import annotations`.
 - Prefer `httpx` over `requests`.
 - No heavy frameworks inside providers (no LangChain, no official SDKs required).
-- Keep the dependency surface minimal: `httpx`, `pydantic`, `pydantic-settings`, `fastapi`, `uvicorn`, `python-dotenv`.
+- Keep the dependency surface minimal: `httpx`, `pydantic`, `pydantic-settings`, `fastapi`, `uvicorn`, `fastmcp`.
+- The package version lives only in `multi_websearch/_version.py`; `pyproject.toml` reads it dynamically.
 - Logging via the `multi_websearch` logger; do not print in library code.
 
 ## Tests
@@ -109,7 +111,7 @@ Response: [{"link": str, "title": str, "snippet": str}, ...]
 
 ## Docker
 
-- `Dockerfile` – slim Python 3.12 image, non-root user, healthcheck on `/health`
+- `Dockerfile` – multi-stage slim Python 3.15 image (compilers stay in the builder stage), non-root user, healthcheck on `/health`
 - `docker-compose.yml` – single service + optional commented SearXNG
 - `.dockerignore` – keeps the image small (no tests, caches, secrets)
 
@@ -141,4 +143,4 @@ The same `WebSearch` class can power:
 - an OpenCode custom tool / plugin (call `engine.search()` and format results)
 - an MCP server exposing a `web_search` tool
 
-Keep the core library free of OpenCode/MCP-specific code; put adapters in separate modules if needed.
+The MCP adapter currently lives in `server.py` (`/mcp`, FastMCP). Keep the core library (`search.py`, `providers/`) free of OpenCode/MCP-specific code; if the adapters grow, move them into separate modules.

@@ -2,28 +2,41 @@
 # Build:  docker build -t multi-websearch .
 # Run:    docker run --rm -p 8018:8018 --env-file .env multi-websearch
 
-FROM python:3.15-slim AS base
+# ---- builder: has compilers, produces a self-contained virtualenv ----------
+FROM python:3.15-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /build
+COPY pyproject.toml README.md ./
+COPY multi_websearch ./multi_websearch
+RUN pip install .
+
+# ---- runtime: no compilers ---------------------------------------------------
+FROM python:3.15-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PATH="/opt/venv/bin:$PATH"
 
-WORKDIR /app
-
-# System deps (ca-certificates for HTTPS to search APIs)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates build-essential gcc \
+# ca-certificates for HTTPS to search APIs
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Install package
-COPY pyproject.toml README.md ./
-COPY multi_websearch ./multi_websearch
-RUN pip install --no-cache-dir .
+COPY --from=builder /opt/venv /opt/venv
 
 # Non-root user (Debian slim has no bash by default)
 RUN useradd --create-home --shell /bin/sh appuser
 USER appuser
+WORKDIR /home/appuser
 
 EXPOSE 8018
 

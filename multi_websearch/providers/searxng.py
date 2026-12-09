@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import httpx
 
+from multi_websearch._version import __version__
 from multi_websearch.config import Settings, load_settings
 from multi_websearch.exceptions import ProviderError, RateLimitError, TemporaryError
 from multi_websearch.models import SearchResult
@@ -54,7 +55,7 @@ class SearXNGProvider(SearchProvider):
         }
 
         headers = {
-            "User-Agent": "multi-websearch/0.1 (https://github.com/)",
+            "User-Agent": f"multi-websearch/{__version__}",
             "Accept": "application/json",
         }
 
